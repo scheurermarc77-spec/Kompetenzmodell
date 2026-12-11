@@ -103,7 +103,7 @@
         ${domain.competencies.map((c,i) => `<button class="card list-card" data-competency="${i}">
           <span class="card-body">
             <span class="card-title">${escapeHtml(c.name)}</span>
-            <span class="card-subtitle">${c.items.length} Kompetenzbeschreibungen · ${totalIndicators(c)} Indikatoren</span>
+            <span class="card-subtitle">${c.items.length} Facetten · ${totalIndicators(c)} Indikatoren</span>
           </span>
           <span class="chevron">›</span>
         </button>`).join('')}
@@ -132,7 +132,7 @@
       <section class="hero">
         <p class="eyebrow">Schritt 3 von 4</p>
         <h2>${escapeHtml(competency.name)}</h2>
-        <p class="lead">Wähle eine Kompetenzbeschreibung.</p>
+        <p class="lead">Wähle eine Facette.</p>
       </section>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
