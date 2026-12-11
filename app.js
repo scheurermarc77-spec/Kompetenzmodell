@@ -102,7 +102,7 @@
         ${domain.competencies.map((c,i) => `<button class="card list-card" data-competency="${i}">
           <span class="card-body">
             <span class="card-title">${escapeHtml(c.name)}</span>
-            <span class="card-subtitle">${c.items.length} ${c.items.length === 1 ? "Facette" : "Facetten"} · ${totalIndicators(c)} Indikatoren</span>
+            <span class="card-subtitle">${state.simple ? `1 Bereich · ${totalIndicators(c)} Kompetenzen` : `${c.items.length} ${c.items.length === 1 ? "Facette" : "Facetten"} · ${totalIndicators(c)} Indikatoren`}</span>
           </span>
           <span class="chevron">›</span>
         </button>`).join('')}
@@ -174,10 +174,10 @@
     main.innerHTML = `
       ${pathHtml([domain.name, competency.name])}
       <section class="hero">
-        <p class="eyebrow">${state.simple ? 'Schritt 3 von 3' : 'Schritt 4 von 4'} · Indikatoren</p>
-        ${state.simple ? `<p class="eyebrow">Teilkompetenz</p><h2>${escapeHtml(competency.name)}</h2><p class="eyebrow" style="margin-top:16px">Facette</p>` : ""}
+        <p class="eyebrow">${state.simple ? 'Schritt 3 von 3 · Kompetenzen' : 'Schritt 4 von 4 · Indikatoren'}</p>
+        ${state.simple ? `<p class="eyebrow">Teilkompetenz</p><h2>${escapeHtml(competency.name)}</h2><p class="eyebrow" style="margin-top:16px">Bereich</p>` : ""}
         <h2>${escapeHtml(item.statement)}</h2>
-        <span class="summary-badge">${item.indicators.length} beobachtbare Indikatoren</span>
+        <span class="summary-badge">${item.indicators.length} ${state.simple ? "Kompetenzen" : "beobachtbare Indikatoren"}</span>
       </section>
       <div class="indicator-box">
         <ol class="indicator-list">
