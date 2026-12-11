@@ -10,6 +10,11 @@
   const state = { domain: null, competency: null, item: null, simple: false };
   const simpleGroups = [["1.1 Selbstreflexion","eigene Ressourcen kennen und nutzen",["1.1g) kann Fehler analysieren und über alternative Lösungen nachdenken. (OS)","1.1h) kann aus Selbst- und Fremdeinschätzungen Schlüsse ziehen und umsetzen. (OS)","1.1e) kann auf Lernwege zurückschauen, diese beschreiben und beurteilen.","1.1f) kann eigene Einschätzungen und Beurteilungen mit solchen von andern vergleichen (Selbst- und Fremdeinschätzung)."]],["1.2 Selbständigkeit","Schulalltag und Lernprozesse zunehmend selbständig bewältigen, Ausdauer entwickeln",["1.2d) kann sich beim Lernen einrichten und organisieren, die Zeit einteilen, Pausen machen. (OS)","1.2h) kann Strategien einsetzen, um eine Aufgabe auch bei Hindernissen zu Ende zu führen. (OS)","1.2f) kann eigenverantwortlich Hausaufgaben erledigen und sich auf Lernkontrollen vorbereiten."]],["1.3 Eigenständigkeit","Eigene Ziele und Werte reflektieren und verfolgen",["1.3d) kann Argumente abwägen und einen eigenen Standpunkt einnehmen. (OS)","1.3f) kann Meinung aufgrund neuer Einsichten im Gespräch ändern. (OS)","1.3e) kann die Argumente zu einem Standpunkt verständlich und glaubwürdig vortragen."]],["2.1 Dialog- und Kooperationsfähigkeit","Sich mit Menschen austauschen, zusammenarbeiten",["2.1c) kann mit anderen zusammenarbeiten und Gruppenarbeiten planen. (OS)","2.1e) kann eigene Interessen auch mal zurückstellen oder durchsetzen."]],["2.2 Konfliktfähigkeit","Konflikte benennen, Lösungsvorschläge suchen, Konflikte lösen",["2.2b) kann sich in andere Menschen hineinversetzen, -fühlen. (OS)","2.2c) kann Kritik annehmen oder angemessen mitteilen und die eigene Position hinterfragen. (OS)"]],["2.3 Respektvoller Umgang","Vielfalt als Bereicherung erfahren, Gleichberechtigung mittragen",["2.3a) kann einen herabwürdigenden Sprachgebrauch erkennen.","2.3b) kann auf eine abwertende Sprache von andern reagieren.","2.3e) kann respektvoll mit anderen umgehen, die unterschiedliche Lernvoraussetzungen mitbringen oder sich in Geschlecht, Hautfarbe, Sprache, sozialer Herkunft, Religion oder Lebensformen unterscheiden. (OS)"]]];
 
+  // The six groups in the supplied Word table map to existing official indicators.
+  const selectedIndices = [[[6,7,4,5],[3,7,5],[3,5,4]],[[2,4],[1,2],[0,1,4]]];
+  const simpleDomains = model.domains.map((d,di)=>({...d, competencies: di===2 ? [] : d.competencies.map((c,ci)=>({...c,items:selectedIndices[di][ci].map((idx,j)=>({statement:simpleGroups[di*3+ci][2][j],indicators:c.items[idx].indicators}))}))}));
+  const activeDomains = ()=>state.simple ? simpleDomains : model.domains;
+
   const escapeHtml = (value) => String(value)
     .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
     .replaceAll('"','&quot;').replaceAll("'","&#039;");
@@ -21,7 +26,7 @@
 
   function setNav(){
     const step = currentStep();
-    backBtn.classList.toggle('hidden', step === 1);
+    backBtn.classList.toggle('hidden', step === 1 && !state.simple);
     homeBtn.classList.toggle('hidden', step === 1);
     progress.classList.toggle('hidden', step === 1);
     [...progress.children].forEach((el, i) => el.classList.toggle('active', i < step));
@@ -65,10 +70,15 @@
           </button>`;
         }).join('')}
       </div>
-      <button id="simpleBtn" class="card list-card" style="width:100%;margin-top:16px;text-align:left"><span class="card-body"><span class="card-title">Kompetenzmodell des Kantons Zug vereinfacht</span><span class="card-subtitle">17 Kompetenzbeschreibungen · 6 Teilkompetenzen · Oberstufe</span></span><span class="chevron">›</span></button>
+      <section style="margin-top:26px"><h2 style="font-size:19px;margin-bottom:12px">Kompetenzmodell des Kantons Zug vereinfacht</h2>
+      <div class="grid domains compact-domains">
+        ${simpleDomains.map((d,i)=>`<button class="card domain-card" data-simple-domain="${i}" style="min-height:0;padding:12px;gap:8px;border-radius:15px"><span class="domain-icon ${['personal','social','method'][i]}" style="flex:0 0 34px;width:34px;height:34px;border-radius:11px;font-size:14px">${['P','S','M'][i]}</span><span class="card-body"><span class="card-title" style="font-size:14px">${escapeHtml(d.name)}</span><span class="card-subtitle" style="font-size:12px">${d.competencies.length ? d.competencies.length+' Teilkompetenzen' : 'Noch keine Auswahl vorhanden'}</span></span><span class="chevron">›</span></button>`).join('')}
+      </div></section>
       <div class="install-note"><strong>iPhone-Tipp:</strong> In Safari auf «Teilen» und danach «Zum Home-Bildschirm» tippen. Danach öffnet sich die App wie eine normale iPhone-App.</div>
     `;
-    document.getElementById('simpleBtn').addEventListener('click', renderSimple);
+    main.querySelectorAll('[data-simple-domain]').forEach(btn=>btn.addEventListener('click',()=>{
+      state.simple=true; state.domain=Number(btn.dataset.simpleDomain); state.competency=state.item=null; renderCompetencies();
+    }));
     main.querySelectorAll('[data-domain]').forEach(btn => btn.addEventListener('click', () => {
       state.domain = Number(btn.dataset.domain);
       state.competency = state.item = null;
@@ -79,7 +89,7 @@
 
   function renderCompetencies(){
     setNav();
-    const domain = model.domains[state.domain];
+    const domain = activeDomains()[state.domain];
     main.innerHTML = `
       ${pathHtml([domain.name])}
       <section class="hero">
@@ -87,7 +97,9 @@
         <h2>${escapeHtml(domain.name)}</h2>
         <p class="lead">Wähle eine Teilkompetenz.</p>
       </section>
+      ${state.simple ? '<p class="eyebrow">Vereinfachtes Kompetenzmodell</p>' : ''}
       <div class="grid">
+        ${!domain.competencies.length ? '<div class="empty">Die vorliegende vereinfachte Auswahl enthält keine methodischen Kompetenzen.</div>' : ''}
         ${domain.competencies.map((c,i) => `<button class="card list-card" data-competency="${i}">
           <span class="card-body">
             <span class="card-title">${escapeHtml(c.name)}</span>
@@ -107,7 +119,7 @@
 
   function renderStatements(filter=''){
     setNav();
-    const domain = model.domains[state.domain];
+    const domain = activeDomains()[state.domain];
     const competency = domain.competencies[state.competency];
     const q = filter.trim().toLocaleLowerCase('de-CH');
     const rows = competency.items
@@ -157,7 +169,7 @@
 
   function renderIndicators(){
     setNav();
-    const domain = model.domains[state.domain];
+    const domain = activeDomains()[state.domain];
     const competency = domain.competencies[state.competency];
     const item = competency.items[state.item];
     main.innerHTML = `
@@ -176,24 +188,7 @@
     scrollTop();
   }
 
-  function renderSimple(){
-    state.simple = true;
-    backBtn.classList.remove('hidden');
-    homeBtn.classList.remove('hidden');
-    progress.classList.add('hidden');
-    main.innerHTML = `
-      <section class="hero"><p class="eyebrow">Kanton Zug · Oberstufe</p><h2>Kompetenzmodell des Kantons Zug vereinfacht</h2><p class="lead">Personale und soziale Kompetenzen: Aussagen mit (OS) sowie ohne Stufenbezeichnung.</p></section>
-      ${simpleGroups.map(([name,description,items],i)=>`
-        ${i===0||i===3 ? '<h2 style="font-size:1.25rem;margin:24px 0 12px">'+(i===0?'Personale Kompetenzen':'Soziale Kompetenzen')+'</h2>':''}
-        <table style="width:100%;border-collapse:collapse;margin:0 0 16px;table-layout:fixed;overflow-wrap:anywhere">
-          <thead><tr><th scope="col" style="background:#173B57;color:white;padding:12px;text-align:left;width:40%">${escapeHtml(name)}</th><th scope="col" style="background:#173B57;color:white;padding:12px;text-align:left">${escapeHtml(description)}</th></tr></thead>
-          <tbody>${items.map(item=>`<tr><td colspan="2" style="padding:12px;border:1px solid #aab7c4;line-height:1.5">${escapeHtml(item)}</td></tr>`).join('')}</tbody>
-        </table>`).join('')}`;
-    scrollTop();
-  }
-
   function goBack(){
-    if(state.simple){ renderHome(); return; }
     if (state.item !== null){
       state.item = null;
       renderStatements();
