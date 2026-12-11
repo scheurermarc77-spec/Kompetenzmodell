@@ -1,12 +1,11 @@
-const CACHE = 'kompetenzmodell-v11';
-const ASSETS = ['./','./index.html','./styles.css','./app.js','./data.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png','./icons/icon-original.png'];
+const CACHE = 'kompetenzmodell-v12';
+const ASSETS = ['./','./index.html','./styles.css?v=12','./app.js?v=12','./data.js?v=12','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('kompetenzmodell-') && k !== CACHE).map(k => caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
-    const copy = resp.clone();
-    caches.open(CACHE).then(c => c.put(e.request, copy));
-    return resp;
-  }).catch(()=>caches.match('./index.html'))));
+  if(e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(fetch(e.request,{cache:'no-cache'}).then(async response=>{
+    if(response.ok){const cache=await caches.open(CACHE); await cache.put(e.request,response.clone());}
+    return response;
+  }).catch(async()=> (await caches.match(e.request)) || (e.request.mode==='navigate' ? await caches.match('./index.html') : undefined) || Response.error()));
 });
