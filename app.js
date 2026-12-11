@@ -20,14 +20,15 @@
   const totalIndicators = (competency) =>
     competency.items.reduce((n, item) => n + item.indicators.length, 0);
 
-  const currentStep = () => state.item !== null ? 4 : state.competency !== null ? 3 : state.domain !== null ? 2 : 1;
+  const currentStep = () => state.item !== null ? (state.simple ? 3 : 4) : state.competency !== null ? 3 : state.domain !== null ? 2 : 1;
 
   function setNav(){
     const step = currentStep();
     backBtn.classList.toggle('hidden', step === 1 && !state.simple);
     homeBtn.classList.toggle('hidden', step === 1);
     progress.classList.toggle('hidden', step === 1);
-    [...progress.children].forEach((el, i) => el.classList.toggle('active', i < step));
+    progress.style.gridTemplateColumns = `repeat(${state.simple ? 3 : 4},1fr)`;
+    [...progress.children].forEach((el, i) => { el.style.display = state.simple && i === 3 ? 'none' : ''; el.classList.toggle('active', i < step); });
   }
 
   function scrollTop(){
@@ -91,7 +92,7 @@
     main.innerHTML = `
       ${pathHtml([domain.name])}
       <section class="hero">
-        <p class="eyebrow">Schritt 2 von 4</p>
+        <p class="eyebrow">Schritt 2 von ${state.simple ? 3 : 4}</p>
         <h2>${escapeHtml(domain.name)}</h2>
         <p class="lead">Wähle eine Teilkompetenz.</p>
       </section>
@@ -109,8 +110,8 @@
     `;
     main.querySelectorAll('[data-competency]').forEach(btn => btn.addEventListener('click', () => {
       state.competency = Number(btn.dataset.competency);
-      state.item = null;
-      renderStatements();
+      state.item = state.simple ? 0 : null;
+      if (state.simple) renderIndicators(); else renderStatements();
     }));
     scrollTop();
   }
@@ -173,7 +174,8 @@
     main.innerHTML = `
       ${pathHtml([domain.name, competency.name])}
       <section class="hero">
-        <p class="eyebrow">Schritt 4 von 4 · Indikatoren</p>
+        <p class="eyebrow">${state.simple ? 'Schritt 3 von 3' : 'Schritt 4 von 4'} · Indikatoren</p>
+        ${state.simple ? `<p class="eyebrow">Teilkompetenz</p><h2>${escapeHtml(competency.name)}</h2><p class="eyebrow" style="margin-top:16px">Facette</p>` : ""}
         <h2>${escapeHtml(item.statement)}</h2>
         <span class="summary-badge">${item.indicators.length} beobachtbare Indikatoren</span>
       </section>
@@ -189,7 +191,7 @@
   function goBack(){
     if (state.item !== null){
       state.item = null;
-      renderStatements();
+      if (state.simple) { state.competency = null; renderCompetencies(); } else renderStatements();
     } else if (state.competency !== null){
       state.competency = null;
       renderCompetencies();
