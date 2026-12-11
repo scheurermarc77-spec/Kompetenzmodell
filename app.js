@@ -8,11 +8,9 @@
   const progress = document.getElementById('progress');
 
   const state = { domain: null, competency: null, item: null, simple: false };
-  const simpleGroups = [["1.1 Selbstreflexion","eigene Ressourcen kennen und nutzen",["1.1g) kann Fehler analysieren und über alternative Lösungen nachdenken. (OS)","1.1h) kann aus Selbst- und Fremdeinschätzungen Schlüsse ziehen und umsetzen. (OS)","1.1e) kann auf Lernwege zurückschauen, diese beschreiben und beurteilen.","1.1f) kann eigene Einschätzungen und Beurteilungen mit solchen von andern vergleichen (Selbst- und Fremdeinschätzung)."]],["1.2 Selbständigkeit","Schulalltag und Lernprozesse zunehmend selbständig bewältigen, Ausdauer entwickeln",["1.2d) kann sich beim Lernen einrichten und organisieren, die Zeit einteilen, Pausen machen. (OS)","1.2h) kann Strategien einsetzen, um eine Aufgabe auch bei Hindernissen zu Ende zu führen. (OS)","1.2f) kann eigenverantwortlich Hausaufgaben erledigen und sich auf Lernkontrollen vorbereiten."]],["1.3 Eigenständigkeit","Eigene Ziele und Werte reflektieren und verfolgen",["1.3d) kann Argumente abwägen und einen eigenen Standpunkt einnehmen. (OS)","1.3f) kann Meinung aufgrund neuer Einsichten im Gespräch ändern. (OS)","1.3e) kann die Argumente zu einem Standpunkt verständlich und glaubwürdig vortragen."]],["2.1 Dialog- und Kooperationsfähigkeit","Sich mit Menschen austauschen, zusammenarbeiten",["2.1c) kann mit anderen zusammenarbeiten und Gruppenarbeiten planen. (OS)","2.1e) kann eigene Interessen auch mal zurückstellen oder durchsetzen."]],["2.2 Konfliktfähigkeit","Konflikte benennen, Lösungsvorschläge suchen, Konflikte lösen",["2.2b) kann sich in andere Menschen hineinversetzen, -fühlen. (OS)","2.2c) kann Kritik annehmen oder angemessen mitteilen und die eigene Position hinterfragen. (OS)"]],["2.3 Respektvoller Umgang","Vielfalt als Bereicherung erfahren, Gleichberechtigung mittragen",["2.3a) kann einen herabwürdigenden Sprachgebrauch erkennen.","2.3b) kann auf eine abwertende Sprache von andern reagieren.","2.3e) kann respektvoll mit anderen umgehen, die unterschiedliche Lernvoraussetzungen mitbringen oder sich in Geschlecht, Hautfarbe, Sprache, sozialer Herkunft, Religion oder Lebensformen unterscheiden. (OS)"]]];
-
-  // The six groups in the supplied Word table map to existing official indicators.
-  const selectedIndices = [[[6,7,4,5],[3,7,5],[3,5,4]],[[2,4],[1,2],[0,1,4]]];
-  const simpleDomains = model.domains.map((d,di)=>({...d, competencies: di===2 ? [] : d.competencies.map((c,ci)=>({...c,items:selectedIndices[di][ci].map((idx,j)=>({statement:simpleGroups[di*3+ci][2][j],indicators:c.items[idx].indicators}))}))}));
+  // Vereinfachte Auswahl: eine Facette je Teilkompetenz, Indikatoren aus der Vorlage beobachtbar formuliert.
+  const simpleGroups = [["1.1 Selbstreflexion","eigene Ressourcen kennen und nutzen",["analysiert eigene Fehler und nennt alternative Lösungswege.","zieht aus Selbst- und Fremdeinschätzungen Schlüsse und setzt diese um.","beschreibt den eigenen Lernweg rückblickend und beurteilt ihn.","vergleicht eigene Einschätzungen und Beurteilungen mit jenen anderer."]],["1.2 Selbständigkeit","Schulalltag und Lernprozesse zunehmend selbständig bewältigen, Ausdauer entwickeln",["richtet den eigenen Lernplatz ein, organisiert das Lernen, teilt die Zeit ein und macht Pausen.","setzt bei Hindernissen Strategien ein, um eine Aufgabe zu Ende zu führen.","erledigt Hausaufgaben eigenverantwortlich und bereitet sich selbständig auf Lernkontrollen vor."]],["1.3 Eigenständigkeit","Eigene Ziele und Werte reflektieren und verfolgen",["wägt Argumente ab und vertritt einen eigenen Standpunkt.","ändert die eigene Meinung im Gespräch aufgrund neuer Einsichten.","trägt die Argumente für einen Standpunkt verständlich und glaubwürdig vor."]],["2.1 Dialog- und Kooperationsfähigkeit","Sich mit Menschen austauschen, zusammenarbeiten",["arbeitet mit anderen zusammen und plant Gruppenarbeiten mit.","stellt eigene Interessen situationsgerecht zurück oder setzt sie durch."]],["2.2 Konfliktfähigkeit","Konflikte benennen, Lösungsvorschläge suchen, Konflikte lösen",["beschreibt die Sichtweise und Gefühle anderer Menschen und berücksichtigt diese im eigenen Verhalten.","nimmt Kritik an, äussert Kritik angemessen und hinterfragt die eigene Position."]],["2.3 Respektvoller Umgang","Vielfalt als Bereicherung erfahren, Gleichberechtigung mittragen",["benennt herabwürdigende sprachliche Äusserungen als solche.","reagiert auf abwertende Äusserungen anderer.","geht respektvoll mit Menschen um, die unterschiedliche Lernvoraussetzungen mitbringen oder sich hinsichtlich Geschlecht, Hautfarbe, Sprache, sozialer Herkunft, Religion oder Lebensformen unterscheiden."]]];
+  const simpleDomains = model.domains.map((d,di)=>({...d, competencies: di===2 ? [] : simpleGroups.slice(di*3,di*3+3).map(([name,facet,indicators])=>({name,items:[{statement:facet,indicators}]}))}));
   const activeDomains = ()=>state.simple ? simpleDomains : model.domains;
 
   const escapeHtml = (value) => String(value)
@@ -103,7 +101,7 @@
         ${domain.competencies.map((c,i) => `<button class="card list-card" data-competency="${i}">
           <span class="card-body">
             <span class="card-title">${escapeHtml(c.name)}</span>
-            <span class="card-subtitle">${c.items.length} Facetten · ${totalIndicators(c)} Indikatoren</span>
+            <span class="card-subtitle">${c.items.length} ${c.items.length === 1 ? "Facette" : "Facetten"} · ${totalIndicators(c)} Indikatoren</span>
           </span>
           <span class="chevron">›</span>
         </button>`).join('')}
@@ -136,7 +134,7 @@
       </section>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input id="search" class="search" type="search" autocomplete="off" placeholder="Kompetenz oder Indikator suchen" value="${escapeHtml(filter)}">
+        <input id="search" class="search" type="search" autocomplete="off" placeholder="Facette oder Indikator suchen" value="${escapeHtml(filter)}">
       </div>
       <div class="grid" id="statementList">
         ${rows.length ? rows.map(({item,i}) => `<button class="card statement-card" data-item="${i}">
